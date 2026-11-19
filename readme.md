@@ -2,8 +2,6 @@
 
 **An integrated UAV-based software system for automated wheat breeding plot segmentation and multi-temporal dynamic phenotyping.**
 
-[English](README.md) | [简体中文](README_zh.md)
-
 PlotPheno is a lightweight, desktop-level, GIS-free end-to-end software designed for agricultural breeders and remote sensing researchers. Powered by the **ST-PRNet** deep learning instance segmentation engine, it streamlines the entire workflow from raw UAV orthomosaics (RGB, multispectral, and LiDAR CHM) to plot-level and variety-level growth kinetics (`V_VI`), cumulative integrals (`AUC`), and publication-ready vector figures.
 
 ---

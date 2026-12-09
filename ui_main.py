@@ -19,7 +19,7 @@ class Ui_MainWindow(object):
         self.group_left.setObjectName("group_left")
         self.verticalLayout_2 = QtWidgets.QVBoxLayout(self.group_left)
         self.verticalLayout_2.setObjectName("verticalLayout_2")
-        self.list_layers = QtWidgets.QListWidget(self.group_left)
+        self.list_layers = QtWidgets.QTreeWidget(self.group_left)
         self.list_layers.setObjectName("list_layers")
         self.verticalLayout_2.addWidget(self.list_layers)
         self.widget_params = QtWidgets.QWidget(self.group_left)

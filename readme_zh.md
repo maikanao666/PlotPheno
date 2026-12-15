@@ -1,6 +1,6 @@
 # PlotPheno：面向小麦育种的 GIS-Free 多模态无人机表型提取与生理反演系统
 
-**PlotPheno** 是一套面向田间小麦育种的端到端、无需第三方 GIS 软件（ArcGIS / QGIS / LiDAR360）的桌面级无人机多模态表型分析与生理反演平台。系统基于已发表的 **ST-PRNet** 小区实例分割引擎（Liang et al., 2026），完整打通了从原始无人机多传感器数据（RGB 正射影像、4 波段多光谱反射率与原始 LiDAR `.las` 点云）到 50 维多模态表型提取、内置 LAI / SPAD / CCC 生理反演与 CK 跨年域适应校准、以及多时序生长动力学（`V` / `AUC`）分析的全流程闭环。
+**PlotPheno** 是一套面向田间小麦育种、无需第三方 GIS 软件（ArcGIS / QGIS / LiDAR360）的桌面级无人机多模态表型分析与生理反演平台。系统基于已发表的 **ST-PRNet** 小区实例分割引擎（Liang et al., 2026），覆盖从原始无人机多传感器数据（RGB 正射影像、4 波段多光谱反射率与原始 LiDAR `.las` 点云）及单机激光雷达 3D 与 905 nm 主动点云，到 50 项多模态表型提取、内置 LAI / SPAD / CCC 生理反演与 CK 跨年校准，以及 6 生育期生长动力学（`V` / `AUC`）分析的完整工作流程。
 
 ---
 
@@ -19,8 +19,13 @@
   - 内置基于 2025–2026 两年实测小麦数据集训练的版本化预训练模型包（`models/physio_wheat_v1.joblib`，9.9 MB），同时包含 **50 特征完整多模态集成套件**与无 LiDAR 时自动切换的 **33 特征光学+纹理回退套件**。
   - 支持直接零校准反演、无监督对照品种（CK）特征对齐（`L2`）以及有监督 CK 跨年仿射校准（`L3/L4`，仅需目标年每期 1–3 个 CK 实测值），并内置标定域 Winsorization 抗拼接缝异常保护。
   - 支持本地**自定义模型训练**，自动输出五折交叉验证精度并导出 `.joblib` 模型包。
-- **生理时序动力学与出版级导出（步骤 4）**：
-  - 支持 `V_LAI`、`V_SPAD`、`V_CCC`、`V_CIRE`、`V_PH` 等生长/持绿速率及 `AUC_LAI`、`AUC_SPAD`、`AUC_CCC` 等全生育期梯形累积积分计算，支持 `.emf` / `.svg` / `.pdf` / 300 DPI LZW `.tif` / `.png` 导出。
+- **单机无人机 LiDAR 3D 点云与 905 nm 主动表型反演（`lidar3d_engine.py`、`lidar3d_ui.py`）**：
+  - 零拷贝 `numpy.memmap` 流式解析单架次原始 `.las` 1.2/1.4 点云（如 DJI Zenmuse L1），直接匹配 UTM 小区边界（支持当前工程、`.pproj`、`_seg_cache.pkl` 或 `.geojson`）。
+  - **跨过道 2.5 m 形态学双线性 DTM 修复（`alley_2.5m`）**：减轻高郁闭单回波点云的地面遮挡与地形高估问题。
+  - **无监督单航次 905 nm 扫描角辐射自校正**：内置 1° 经验查表法（`C5_EmpLUT`，消除 0–29° 余弦衰减与 31–35° 直立株型回波上翘）及跨年无定标板裸土锚定校正（`C4_SelfCos_Soil`），自动输出 2° 扫描角自校正诊断曲线图。
+  - **点云密度标准化（`500 pts/m²`）与 36 项密度不变特征**：提取 17 项 3D 结构特征、14+3 项 905 nm 主动强度特征与 5 项 L1 赋色混合特征；内置单机 L1 预训练生理反演模型包（`models/lidar3d_l1_wheat_v1.joblib`，9.3 MB，含 `S4_SingleL1_Dens500` 年内套件与 `S3_PureActive_C4Soil` 跨年纯主动套件）及本地五折/留品种（LOVO）自定义训练界面。
+- **多生育期时序动力学与多格式矢量导出（步骤 4）**：
+  - 支持 `V_LAI`、`V_SPAD`、`V_CCC`、`V_CIRE`、`V_PH` 等生长/持绿速率及 `AUC_LAI`、`AUC_SPAD`、`AUC_CCC`、`AUC_I_P90`、`AUC_I_Mean`、`AUC_L_GridVol10` 等全生育期梯形累积积分计算，支持 `.emf` / `.svg` / `.pdf` / 300 DPI LZW `.tif` / `.png` 批量导出。
 
 ---
 
@@ -31,7 +36,8 @@
 3. **步骤 3（生理反演与 CK 校准）**：
    - **Tab 1（生理反演与 CK 校准）**：一键调用内置模型包反演小区级 `LAI`、`SPAD`、`CCC`，支持自动读取种植图识别 CK 小区、输入少量目标年 CK 实测值完成跨年域适应，并直接渲染 300 DPI 生理空间热力图。
    - **Tab 2（自定义模型训练）**：导入本地表型与地面实测数据训练并导出专属模型包。
-4. **步骤 4（时序动力学分析）**：计算小区级与品种级多期速率及累积积分（AUC），自动生成生长曲线与对比图。
+4. **步骤 4（时序动力学分析）**：计算小区级与品种级多期速率及累积积分（`AUC_*`，涵盖生理反演与 905 nm 主动强度指标），自动生成生长曲线与对比图。
+5. **扩展工具（单机激光雷达 3D 与 905 nm 主动表型反演）**：通过顶部菜单【工具】→【单机激光雷达 3D 与 905 nm 主动表型反演 (L1)】打开双标签页窗口，支持多航次 `.las` 流式提取 36 项密度不变特征、905 nm 扫描角自校正诊断、LAI/SPAD/CCC 反演与本地自定义单机模型训练。
 
 ---
 
@@ -47,7 +53,7 @@ pip install -r requirements.txt
 python run_app.py
 ```
 
-> **模型权重说明**：受 GitHub 单文件 100 MB 限制，ST-PRNet 分割权重（`models/weight.pth`，约 607 MB）请通过 Release 或联系作者获取；预训练小麦生理反演模型包（`models/physio_wheat_v1.joblib`，9.9 MB）已直接内置在仓库中，开箱即用。
+> **模型权重说明**：受 GitHub 单文件 100 MB 限制，ST-PRNet 分割权重（`models/weight.pth`，约 607 MB）请通过 Release 或联系作者获取；多模态预训练生理反演模型包（`models/physio_wheat_v1.joblib`，9.9 MB）与单机 L1 激光雷达生理反演模型包（`models/lidar3d_l1_wheat_v1.joblib`，9.3 MB）均已直接内置在仓库中，开箱即用。
 
 ---
 
@@ -55,22 +61,26 @@ python run_app.py
 
 ```text
 PlotPheno/
-├── core_engine.py                      # 流式 LAS→CHM 8波段融合、旋转 ROI、ST-PRNet 推理、粘连切分、50 维表型与时序引擎
-├── physio_inversion.py                 # LAI/SPAD/CCC 生理反演、33 特征回退、Winsorization 保护、CK 跨年校准与自定义训练
-├── physio_ui.py                        # 步骤 3 生理反演与自定义训练 PyQt5 界面
-├── run_app.py                          # 主桌面应用界面、异步多线程调度与 *.pproj 工程管理
-├── ui_main.py                          # 主窗口布局定义
-├── config.json                         # 默认小区预设、Dual-Modal CHM 阈值与出图参数
+├── core_engine.py                         # 流式 LAS→CHM 8波段融合、旋转 ROI、ST-PRNet 推理、粘连切分、50 项表型与时序引擎
+├── physio_inversion.py                    # LAI/SPAD/CCC 生理反演、33 特征回退、Winsorization 保护、CK 跨年校准与自定义训练
+├── physio_ui.py                           # 步骤 3 生理反演与自定义训练 PyQt5 界面
+├── lidar3d_engine.py                      # 零拷贝 LAS 1.2/1.4 读取、2.5 m 跨过道 DTM、905 nm 角度自校正、500 pts/m² 36 特征提取与 L1 反演
+├── lidar3d_ui.py                          # 单机 LiDAR 3D 与 905 nm 主动表型反演及自定义训练 PyQt5 界面
+├── run_app.py                             # 主桌面应用界面、异步多线程调度与 *.pproj 工程管理
+├── ui_main.py                             # 主窗口布局定义
+├── config.json                            # 默认小区预设、Dual-Modal CHM 阈值与出图参数
 ├── models/
-│   ├── st_prnet.py                     # ST-PRNet 网络配置
-│   ├── params.py                       # 模型辅助参数
-│   └── physio_wheat_v1.joblib          # 内置 2025–2026 小麦预训练生理反演模型包（50 特征 + 33 特征回退）
+│   ├── st_prnet.py                        # ST-PRNet 网络配置
+│   ├── params.py                          # 模型辅助参数
+│   ├── physio_wheat_v1.joblib             # 内置 2025–2026 多模态预训练生理反演模型包（50 特征 + 33 特征回退）
+│   └── lidar3d_l1_wheat_v1.joblib         # 内置单机 L1 3D 与 905 nm 生理反演模型包（S4 年内 + S3 纯主动跨年）
 ├── scripts/
-│   └── train_builtin_physio_model.py   # 内置生理反演模型包复现训练脚本
-├── requirements.txt                    # Python 依赖清单
-├── start_plotpheno.bat                 # Windows 一键启动脚本
-├── README.md                           # 英文说明文档
-└── readme_zh.md                        # 中文说明文档
+│   ├── train_builtin_physio_model.py      # 内置多模态生理反演模型包训练脚本
+│   └── train_builtin_lidar3d_model.py     # 内置单机 L1 生理反演模型包训练脚本
+├── requirements.txt                       # Python 依赖清单
+├── start_plotpheno.bat                    # Windows 一键启动脚本
+├── README.md                              # 英文说明文档
+└── readme_zh.md                           # 中文说明文档
 ```
 
 ---

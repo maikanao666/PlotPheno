@@ -42,6 +42,7 @@ from core_engine import (generate_mask_only, extract_selected_phenotypes, re_ren
                          RGB_TASKS, MS_TASKS, TEXTURE_RGB_TASKS, TEXTURE_MS_TASKS, TEXTURE_TASKS,
                          LIDAR_TASKS, FUSION_TASKS, PHYSIO_TASKS)
 from physio_ui import PhysioInversionDialog, PhysioInversionThread
+from lidar3d_ui import LiDAR3DActiveDialog, LiDAR3DThread
 
 CONFIG_FILE = "config.json"
 RGB_TASKS_LIST = list(RGB_TASKS)
@@ -121,6 +122,9 @@ KINETICS_GROUPS = [
         ('AUC_LAI_pred', 'LAI 季节累积积分 (AUC_LAI_pred)', 'LAI Seasonal Integral (AUC_LAI_pred)', '拔节期', '灌浆期'),
         ('AUC_SPAD_pred', 'SPAD 季节累积积分 (AUC_SPAD_pred)', 'SPAD Seasonal Integral (AUC_SPAD_pred)', '拔节期', '灌浆期'),
         ('AUC_CCC_pred', 'CCC 季节累积积分 (AUC_CCC_pred)', 'CCC Seasonal Integral (AUC_CCC_pred)', '拔节期', '灌浆期'),
+        ('AUC_I_P90', '905 nm 强度 P90 积分 (AUC_I_P90)', '905 nm Intensity P90 Integral (AUC_I_P90)', '拔节期', '灌浆期'),
+        ('AUC_I_Mean', '905 nm 均值强度积分 (AUC_I_Mean)', '905 nm Mean Intensity Integral (AUC_I_Mean)', '拔节期', '灌浆期'),
+        ('AUC_L_GridVol10', '3D 格网冠层体积积分 (AUC_L_GridVol10)', '3D Gridded Volume Integral (AUC_L_GridVol10)', '拔节期', '灌浆期'),
     ]),
 ]
 
@@ -262,6 +266,7 @@ LANG_DICT = {
         'tool_roi_crop': '一步式旋转 ROI 裁剪 (画布绘制)',
         'tool_batch_roi': '批量复用 ROI 裁剪多期影像',
         'tool_physio': '生理参数反演与 CK 跨年校准 (LAI/SPAD/CCC)',
+        'tool_lidar3d': '单机激光雷达 3D 与 905 nm 主动表型反演 (L1)',
         'task_seg': '小区分割', 'task_rgb_root': '可见光表型 (RGB)',
         'task_ms_root': '多光谱表型 (MS)', 'task_tex_root': '冠层纹理表型 (GLCM)',
         'task_lidar_root': '激光雷达 3D 结构表型 (LiDAR)', 'task_fusion_root': '跨模态物理耦合表型 (Fusion)',
@@ -336,6 +341,7 @@ LANG_DICT = {
         'tool_roi_crop': 'One-Step Rotated ROI Crop (Draw)',
         'tool_batch_roi': 'Batch ROI Crop (Reuse Saved ROI)',
         'tool_physio': 'Physiological Inversion & CK Calibration (LAI/SPAD/CCC)',
+        'tool_lidar3d': 'Single-Sensor LiDAR 3D & 905 nm Phenotyping (L1)',
         'task_seg': 'Plot Segmentation (Seg)', 'task_rgb_root': 'RGB Phenotypes',
         'task_ms_root': 'Multispectral Phenotypes (MS)', 'task_tex_root': 'Canopy Texture (GLCM)',
         'task_lidar_root': 'LiDAR 3D Structure', 'task_fusion_root': 'Cross-Modal Fusion (VI×Struct)',
@@ -1938,6 +1944,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.kinetics_stage_ranges = {k: list(v) for k, v in DEFAULT_KINETICS_RANGES.items()}
         self.time_series_config = {'planting_map': '', 'stage_paths': {}}
         self.physio_config = {}
+        self.lidar3d_config = {}
+        self.lidar3d_thread = None
 
         self._setup_menu_bar()
         for attr in ['group_top', 'widget_params', 'btn_import_rgb', 'btn_import_pheno', 'btn_set_output', 'btn_settings']:
@@ -2087,6 +2095,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.action_tool_roi_crop.setText(t['tool_roi_crop'])
         self.action_tool_batch_roi.setText(t['tool_batch_roi'])
         self.action_tool_physio.setText(t['tool_physio'])
+        self.action_tool_lidar3d.setText(t['tool_lidar3d'])
         if hasattr(self, 'btn_generate_mask'): self.btn_generate_mask.setText(t['btn_mask'])
         if hasattr(self, 'btn_extract_pheno'): self.btn_extract_pheno.setText(t['btn_pheno'])
         if hasattr(self, 'btn_physio'):
@@ -2131,6 +2140,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.menu_tools.addSeparator()
         self.action_tool_physio = self.menu_tools.addAction("Physiological Inversion & CK Calibration")
         self.action_tool_physio.triggered.connect(self.start_physio_inversion)
+        self.action_tool_lidar3d = self.menu_tools.addAction("Single-Sensor LiDAR 3D & 905 nm Phenotyping")
+        self.action_tool_lidar3d.triggered.connect(self.start_lidar3d_phenotyping)
         self.menu_lang = menubar.addMenu("Language")
         self.menu_lang.addAction("中文").triggered.connect(lambda: self.switch_lang('CN'))
         self.menu_lang.addAction("English").triggered.connect(lambda: self.switch_lang('EN'))
@@ -3134,6 +3145,83 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             f"Heatmaps added to [Layers] and ready for Step 4 [Time-Series Analysis]!"
         )
         self.statusBar().showMessage("✅ LAI / SPAD / CCC 生理反演完成！" if CURRENT_LANG == 'CN' else "✅ Physiological inversion complete!", 6000)
+        QMessageBox.information(self, t['msg_success'], msg)
+
+    def start_lidar3d_phenotyping(self):
+        t = LANG_DICT[CURRENT_LANG]
+        if self.lidar3d_thread is not None and self.lidar3d_thread.isRunning():
+            QMessageBox.information(
+                self, "Info" if CURRENT_LANG == 'EN' else "提示",
+                "Single-sensor LiDAR 3D processing is currently running." if CURRENT_LANG == 'EN' else "当前单机激光雷达 3D 处理任务正在运行！"
+            )
+            return
+        default_dir = self.output_dir if self.output_dir else (
+            os.path.dirname(list(self.file_pool.values())[0]) if self.file_pool else ""
+        )
+        dlg = LiDAR3DActiveDialog(
+            lang=CURRENT_LANG,
+            current_plots=self.current_plot_data,
+            default_dir=default_dir,
+            saved_config=self.lidar3d_config,
+            parent=self,
+        )
+        if dlg.exec_() != QDialog.Accepted or not dlg.result_cfg:
+            return
+        cfg = dlg.result_cfg
+        self.lidar3d_config = {
+            'model_path': cfg['model_path'],
+            'plot_path': cfg.get('plot_path', ''),
+            'out_dir': cfg.get('out_dir', ''),
+            'ck_ids_str': cfg.get('ck_ids_str', ''),
+        }
+        self.lidar3d_thread = LiDAR3DThread(cfg, GLOBAL_PARAMS, self.cache_dir)
+        self.lidar3d_thread.progress_update.connect(lambda v, msg: self.statusBar().showMessage(f"[L1 3D {v}%] {msg}"))
+        self.lidar3d_thread.result_ready.connect(self.on_lidar3d_finished)
+        self.lidar3d_thread.error_occurred.connect(self.show_error)
+        self.statusBar().showMessage(
+            "正在执行单机 L1 3D 点云 2.5 m DTM 与 905 nm 辐射自校正反演..."
+            if CURRENT_LANG == 'CN' else
+            "Running single-sensor L1 3D DTM, 905 nm calibration & physiological inversion..."
+        )
+        self.lidar3d_thread.start()
+
+    def on_lidar3d_finished(self, out_excels, all_heatmaps, angle_charts, metas, inv_summaries):
+        t = LANG_DICT[CURRENT_LANG]
+        self.is_project_dirty = True
+        last_img = None
+        for grp_name, hm_dict in all_heatmaps.items():
+            hm_items = list(hm_dict.items())
+            for idx, (metric, (img_path, min_v, max_v)) in enumerate(hm_items):
+                self.heatmap_ranges[metric] = (img_path, min_v, max_v)
+                is_last = (idx == len(hm_items) - 1)
+                self.add_to_layer_list(img_path, group_name=grp_name, metric_code=metric, select=is_last)
+                if is_last:
+                    last_img = img_path
+        for cp in angle_charts:
+            if os.path.exists(cp):
+                self.add_to_layer_list(cp, select=False)
+        if last_img and os.path.exists(last_img):
+            self.canvas_view.load_image(last_img)
+
+        m0 = metas[0] if metas else {}
+        s0 = inv_summaries[0] if inv_summaries else {}
+        files_txt = "\n".join(f"  • {p}" for p in out_excels)
+        msg = (
+            f"单机 L1 3D 点云与 905 nm 主动表型反演完成！\n"
+            f"航次: {m0.get('LAS_File')} | 小区数: {m0.get('Extracted_Plots')}/{m0.get('Total_Plots')} | 耗时: {m0.get('Elapsed_sec')} s\n"
+            f"DTM: {m0.get('DTM_Mode')} | 905 nm 校正: {m0.get('Calib_Mode')} | 密度标准: {m0.get('Target_Dens_pts_m2')} pts/m²\n"
+            f"角度残差 r: {m0.get('r_Raw_vs_Angle')} → {m0.get('r_Calib_vs_Angle')} | γ_can={m0.get('Gamma_Canopy')}, γ_soil={m0.get('Gamma_Soil')}\n"
+            f"反演套件: {s0.get('suite_used', 'Features Only')}\n\n"
+            f"结果工作簿已保存:\n{files_txt}"
+            if CURRENT_LANG == 'CN' else
+            f"Single-sensor L1 3D & 905 nm phenotyping complete!\n"
+            f"Flight: {m0.get('LAS_File')} | Plots: {m0.get('Extracted_Plots')}/{m0.get('Total_Plots')} | Runtime: {m0.get('Elapsed_sec')} s\n"
+            f"DTM: {m0.get('DTM_Mode')} | 905 nm Calib: {m0.get('Calib_Mode')} | Density: {m0.get('Target_Dens_pts_m2')} pts/m²\n"
+            f"Angle residual r: {m0.get('r_Raw_vs_Angle')} -> {m0.get('r_Calib_vs_Angle')} | gamma_can={m0.get('Gamma_Canopy')}, gamma_soil={m0.get('Gamma_Soil')}\n"
+            f"Inversion suite: {s0.get('suite_used', 'Features Only')}\n\n"
+            f"Output workbook(s):\n{files_txt}"
+        )
+        self.statusBar().showMessage("✅ 单机 L1 3D & 905 nm 表型反演完成！" if CURRENT_LANG == 'CN' else "✅ Single-sensor L1 3D & 905 nm phenotyping complete!", 6000)
         QMessageBox.information(self, t['msg_success'], msg)
 
     def start_time_series_analysis(self):

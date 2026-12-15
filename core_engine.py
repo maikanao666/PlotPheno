@@ -1518,7 +1518,9 @@ def re_render_heatmaps(results_for_ui, available_metrics, output_dir, params, pr
         'FVC': '(%)', 'Area': '(m2)', 'PH': '(m)', 'PH_P25': '(m)', 'PH_P50': '(m)',
         'PH_P75': '(m)', 'PH_P90': '(m)', 'PH_Mean': '(m)', 'PH_Std': '(m)',
         'PH_Roughness': '(m)', 'Volume': '(m3)',
-        'LAI_pred': '(m2/m2)', 'SPAD_pred': '(SPAD)', 'CCC_pred': '(LAI*SPAD)'
+        'LAI_pred': '(m2/m2)', 'SPAD_pred': '(SPAD)', 'CCC_pred': '(LAI*SPAD)',
+        'I_P90': '(DN)', 'I_Mean': '(DN)', 'I_Up': '(DN)',
+        'L_P95': '(m)', 'L_GridVol10': '(m3)'
     }
 
     for metric in available_metrics:

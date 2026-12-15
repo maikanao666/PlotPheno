@@ -23,3 +23,5 @@ models/weight.pth
 *.pdf
 GSD.py
 new_figure.py
+github-recovery-codes.txt
+*recovery-codes*.txt

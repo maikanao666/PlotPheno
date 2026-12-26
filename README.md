@@ -1,140 +1,140 @@
-🌱 PlotPheno
+# 🌱 PlotPheno
 
-An integrated UAV-based software system for automated wheat breeding plot
-segmentation and multi-temporal dynamic phenotyping.
+**An integrated UAV-based software system for automated wheat breeding plot segmentation and multi-temporal dynamic phenotyping.**
 
-Python PyTorch License
+[English](README.md) | [简体中文](readme_zh.md)
 
-PlotPheno is a lightweight, desktop-level graphical software designed for
-agricultural breeders and remote sensing researchers. It provides an end-to-end,
-GIS-free solution from raw UAV imagery to variety-level growth kinetics. Powered
-by the high-performance ST-PRNet instance segmentation network, PlotPheno
-seamlessly handles dense plot arrangements, severe canopy overlapping, and
-complex field backgrounds.
+[![License](https://img.shields.io/badge/V1.0%20Code-Apache%202.0-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20(64--bit)-lightgrey.svg)]()
+[![Release](https://img.shields.io/badge/V1.0%20Weights-GitHub%20Release-green.svg)](https://github.com/maikanao666/PlotPheno/releases/tag/V1.0)
 
-✨ Key Features
+PlotPheno is a lightweight, desktop-level, GIS-free end-to-end software designed for agricultural breeders and remote sensing researchers. Powered by the **ST-PRNet** deep learning instance segmentation engine, it streamlines the entire workflow from raw UAV orthomosaics (RGB, multispectral, and LiDAR CHM) to plot-level and variety-level growth kinetics (`V_VI`), cumulative integrals (`AUC`), and publication-ready vector figures.
 
-  - 🎯 AI-Driven Plot Segmentation: Utilizes ST-PRNet (Swin Transformer +
-    PointRend) for pixel-level boundary refinement. Automatically clusters and
-    assigns standard Row-Col indices to each plot.
-  - 🌍 Multi-Sensor Phenotyping: Automatically crops and aligns multi-source
-    remote sensing data (RGB, Multispectral, LiDAR CHM) using geometric plot
-    boundaries.
-  - 🌿 Pure Canopy Extraction: Implements an adaptive Excess Green (EXG)
-    background filtering mechanism to eliminate soil and weed interference,
-    ensuring pure vegetation-derived traits.
-  - 📊 Dynamic Spectral Calculation: Supports real-time, multi-band mathematical
-    matrix calculations (e.g., automatically computing SAVI/EVI from raw NIR,
-    Red, and Blue reflectance layers).
-  - 📈 Time-Series Kinetics: Merges multi-epoch phenotypic data with 2D planting
-    grid matrices to reconstruct variety-level growth kinetics (e.g., height
-    growth velocity V_{PH}, senescence slope V_{NDRE}).
-  - 🗺️ Automated Heatmap Rendering: Automatically generates 4x high-resolution
-    spatial heatmaps and 2D grid Excel reports synchronized with the base image
-    name (e.g., Filling_PH.png, Filling_PH.xlsx).
+---
 
-🛠️ Installation & Setup
+> ### 🚀 Looking for **PlotPheno 2.0** (Latest Compiled Offline Windows Installer — Permanently Free for Academic Use)?
+>
+> **PlotPheno 2.0** extends the V1.0 open-source framework with major engineering and phenotyping upgrades:
+> - **One-Click Offline Windows Installer (`PlotPheno_V2.0_Setup.exe`)**: Bundles Python 3.10 + PyTorch 2.7.1 (CUDA 12.8, supporting NVIDIA GTX 10 through RTX 50 GPUs) with automatic CPU fallback — no Python, Conda, or CUDA installation required.
+> - **GIS-Free Multi-Source Preprocessing**: Built-in streaming LAS-to-CHM generation, multi-band orthomosaic alignment/stacking, and rotated ROI batch cropping.
+> - **51-Trait Canopy Phenotyping & 59-Index Multi-Stage Kinetics**: Expanded RGB, multispectral, GLCM canopy texture, LiDAR CHM 3D structure, and spectral–structural fusion traits across 6 wheat growth stages.
+> - **Built-in Physiological Inversion (`LAI` / `SPAD` / `CCC`)**: Pre-trained multi-modal wheat models with check-cultivar (`CK`) cross-year calibration and custom model training.
+> - **Standalone UAV LiDAR 3D & 905 nm Active Phenotyping**: Direct raw `.las` point-cloud trait extraction, scan-angle self-calibration diagnostics, and active physiological inversion.
+> - **Permanently Free Academic License**: No trial period or feature limits; supports full offline operation after one-time free academic registration.
+>
+> **Source Code & Installer Availability**: Because the companion PlotPheno 2.0 methodological manuscripts are currently under submission/review, **this GitHub repository hosts the complete open-source V1.0 codebase** (companion to our manuscript under review at *Computers and Electronics in Agriculture*), while PlotPheno 2.0 is currently distributed as a compiled offline Windows installer. V2.0 source code will be released upon publication of the companion papers.  
+> To request the free **PlotPheno 2.0** Windows offline installer (`PlotPheno_V2.0_Setup.exe`), please contact **Yijing Liang** at **`maikanao@163.com`**.
 
-1. Environment Requirements
+---
 
-  - OS: Windows 10 / Windows 11 (64-bit)
-  - Hardware: Intel Core i7 or higher, 16 GB RAM minimum. An NVIDIA GPU with
-    CUDA support (e.g., RTX 3060 8GB+) is strongly recommended for fast
-    deep-learning inference.
-  - Dependencies: Python 3.8, CUDA 11.7.
+## PlotPheno V1.0 Open-Source Key Features
 
-2. Clone Repository & Install Packages
+### 1. Automated Plot Segmentation & 2D Grid Indexing (Stage 1)
+- **ST-PRNet Instance Segmentation**: Built on Swin Transformer + PAFPN + PointRend for sub-pixel boundary delineation across dense, overlapping wheat canopies.
+- **2D Planting Grid Synchronization**: Automatic heading rectification and row-column indexing (`1-1`, `1-2`, ...) with selectable origin (`bottom_left` or `top_left`) and automatic multi-column plot detection (e.g., `1-2&3`).
+- **Auto-Binding for Multi-Band Stacks**:
+  - **5-band / 7-band fused orthomosaics**: Automatically links all RGB and multispectral traits.
+  - **8-band fused orthomosaics (Band 8 = CHM)**: Automatically links RGB, multispectral, and LiDAR (`PH`, `Volume`) traits, while preserving double-click manual layer binding for standalone CHM files.
 
+### 2. Multi-Source Phenotype Extraction (Stage 2)
+- **Dual-Level Adaptive ExG Filtration**: Local 3×3 median smoothing and adaptive percentile thresholding isolate pure wheat canopy pixels from soil and weed noise.
+- **21 Single-Stage Phenotypes**:
+  - **RGB (9)**: `FVC`, `Area`, `EXG`, `MExG`, `ExGR`, `CIVE`, `VDVI`, `NGBDI`, `CARI`
+  - **Multispectral (10)**: `NDVI`, `DVI`, `RVI`, `GNDVI`, `SAVI`, `CIRE`, `NDRE`, `LCI`, `OSAVI`, `EVI` (supports Band 3 blue-band reading and `MS_Red / RGB_Red` cross-band calibration on 7/8-band stacks)
+  - **LiDAR (2)**: `PH` (95th percentile plant height) and `Volume` (canopy volume)
+- **Outputs**: Automatically saves `*_Phenotypes_Summary.xlsx`; 4× HD spatial heatmaps are loaded into the **Layers** panel for preview and on-demand export.
+
+### 3. Time-Series Kinetics & AUC Analysis (Stage 3)
+- **40 Physiological Time-Series Metrics** (20 `V_VI` rates + 20 `AUC_VI` trapezoidal integrals), pre-configured for aligned growth stages (`Jointing → Booting → Heading → Filling`):
+  - **Canopy Expansion & Greenness (`Jointing → Booting`)**: `V_FVC`, `V_EXG`, `V_MExG`, `V_ExGR`, `V_CIVE`, `V_VDVI`, `V_NGBDI`, `V_CARI`
+  - **Canopy Vigor & Red-Edge Senescence**: `V_SAVI`, `V_OSAVI`, `V_EVI` (`Booting → Heading`); `V_NDVI`, `V_DVI`, `V_RVI`, `V_GNDVI`, `V_CIRE`, `V_NDRE`, `V_LCI` (`Heading → Filling`)
+  - **3D Structural Growth (`Jointing → Heading`)**: `V_PH`, `V_Volume`
+  - **Cumulative Integral (`Jointing → Filling`)**: `AUC_FVC` through `AUC_Volume` (20 traits)
+- **Customizable Stage Spans & Intervals**:
+  - **Double-click** any `V_VI` or `AUC_VI` item in the right task tree to customize its start and end growth stages.
+  - Configure 5 adjacent stage intervals (`Settings → Stage Interval Days`), automatically summed across spans and saved independently per `*.pproj` project.
+- **Dual Independent Excel Summaries & Publication Figures**:
+  - Saves two separate Excel workbooks: `TimeSeries_Kinetics_Plot_Summary.xlsx` (plot-level) and `TimeSeries_Kinetics_Variety_Summary.xlsx` (variety-level with replicates, Mean, and SD).
+  - Generates 300 DPI multi-variety growth curves, error-bar + scatter bar charts (with overall Mean reference line and CK highlighted in red), and combined multi-panel bar charts (for 2–4 selected traits) in the **Layers** panel.
+
+### 4. Vector & High-Resolution Image Export
+Export any heatmap or time-series figure via **File → Output Image** in:
+- **`.emf`** (Windows Enhanced Metafile for direct insertion into Word / PowerPoint / WPS)
+- **`.svg`** (Pure editable vector)
+- **`.pdf`** (Publication-ready vector)
+- **`.tif`** (300 DPI LZW lossless TIFF)
+- **`.png`** (300 DPI high-resolution bitmap)
+
+---
+
+## 🛠️ Installation & Quick Start (V1.0 Source)
+
+### 1. Environment Requirements
+- **OS**: Windows 10 / 11 (64-bit)
+- **Hardware**: Intel Core i7 or higher, RAM ≥ 16 GB; NVIDIA GPU (≥ 8 GB VRAM, CUDA) is strongly recommended for fast ST-PRNet inference.
+- **Dependencies**: Python 3.8+, PyTorch (CUDA 11.7), MMDetection 3.3.0, PyQt5, Rasterio, OpenCV, Shapely, Pandas, Matplotlib, Pillow.
+
+### 2. Clone Repository & Install Packages
+```bash
+# Ensure the repository path contains only ASCII characters (no spaces or CJK characters)
 git clone https://github.com/maikanao666/PlotPheno.git
 cd PlotPheno
 pip install -r requirements.txt
+```
 
-3. Download Model Weights
-
-Due to GitHub's file size limits, the pre-trained ST-PRNet weights are not
-included in this repository. Please download the weight file (weight.pth) from
-the link below and place it in the models/ directory:
+### 3. Download Pre-Trained Model Weights
+Due to GitHub's file size limits, the pre-trained ST-PRNet weights (`weight.pth`) are hosted via GitHub Releases. Please download `weight.pth` and place it inside the `models/` directory:
 
 - **Official Link (For Global Reviewers):** https://github.com/maikanao666/PlotPheno/releases/tag/V1.0
 
-Project structure should look like this:
-
-PlotPheno/
-├── models/
-│   ├── st_prnet.py
-│   └── weight.pth      <--- Put the downloaded weight here!
-├── core_engine.py
-├── run_app.py
-├── ui_main.py
-...
-
-🚀 How to Use
-
-Run the following command in your terminal to start the GUI:
-
+### 4. Launch GUI
+```bash
 python run_app.py
+```
+> **Tip**: You can switch the interface language between English and Chinese via the **Language** menu at any time.
 
-Note: You can switch the interface language between English and Chinese via the
-Language menu.
+---
 
-Step 1: Plot Segmentation
+## 📂 Repository Structure (V1.0)
 
-1.  Go to File -> Import Image to load your base UAV RGB orthomosaic (e.g.,
-    Jointing.tif).
-2.  Adjust Processing Parameters in the Settings menu (e.g., Slice Size,
-    Confidence Threshold, Rectification Angle).
-3.  Double-click Plot Segmentation (Seg) in the right panel to bind the base
-    image, then click the 1. Plot Segmentation button. The system will generate
-    masks and an overlay image with automated Row-Col indexing.
+```text
+PlotPheno/
+├── core_engine.py          # Core ST-PRNet segmentation, 21-trait extraction, kinetics solver & vector export
+├── run_app.py              # PyQt5 GUI, multi-threaded task orchestration & *.pproj project management
+├── ui_main.py              # Qt Designer main window layout
+├── config.json             # Default processing parameters
+├── requirements.txt        # Python dependencies for V1.0 source execution
+├── start_plotpheno.bat     # Windows launch script
+├── models/
+│   ├── st_prnet.py         # ST-PRNet detector configuration
+│   └── weight.pth          # Pre-trained weights (download from V1.0 Release)
+├── LICENSE                 # Apache License 2.0 (for V1.0 open-source code)
+├── README.md               # English documentation
+└── readme_zh.md            # Chinese documentation
+```
 
-Step 2: Phenotype Extraction
+---
 
-1.  Check the desired phenotypic traits (e.g., FVC, Area, NDVI, SAVI, PH,
-    Volume).
-2.  Double-click the checked traits to bind them to their corresponding
-    multispectral or LiDAR layers. (Tip: For dynamic indices like SAVI, the
-    system allows you to bind multiple raw bands like NIR and Red
-    simultaneously).
-3.  Click the 2. Phenotype Extraction button. The system will prompt you to
-    select the RGB base map for adaptive background removal. Once finished,
-    spatial heatmaps and structured Excel grids will be automatically exported.
+## 📜 Citation & Intellectual Property
 
-Step 3: Time-Series Dynamics Analysis
+If you use PlotPheno in your research, please cite our companion manuscript (currently under review at *Computers and Electronics in Agriculture*):
 
-1.  Click the 3. TimeSeries button to open the kinetics analysis panel.
-2.  Import a 2D Excel planting grid matrix containing the variety (pedigree)
-    information.
-3.  Import the previously generated phenotypic Excel sheets for multiple growth
-    stages (e.g., Jointing, Booting, Filling) and input the interval days.
-4.  Click Run Kinetics Solver. The system will aggregate multi-replicate data,
-    calculate dynamic physiological velocities, and plot trajectory curves for
-    each variety.
-
-📅 Roadmap / Future Works
-
-- [√] V1.0: End-to-end segmentation, multi-modal extraction, and dynamic
-  kinetics.
-- [ ] V2.0: Interactive Edge Modification Module (Currently under development in
-  the Tools menu). Will allow users to manually drag polygon vertices and draw
-  split lines to decouple severely adhered plots without model retraining.
-- [ ] V2.0: Extension to Thermal Infrared (TIR) and Hyperspectral imagery for
-  Crop Water Stress Index (CWSI) and biochemical trait retrievals.
-
-📜 Citation
-
-If you find this software or our dataset useful for your research, please
-consider citing our paper (Currently under review at Computers and Electronics
-in Agriculture):
-
-@article{PlotPheno2025,
+```bibtex
+@article{PlotPheno2026,
   title={PlotPheno: An integrated system for wheat breeding plot segmentation and phenotyping from UAV imagery},
-  author={},
+  author={Liang, Yijing and others},
   journal={Computers and Electronics in Agriculture},
   year={2026},
   note={Under Review}
 }
+```
 
-📧 Contact
+- **China National Software Copyright (V1.0)**: Registration No. `2026SR1316123`
+- **License**: The V1.0 source code in this repository is released under the [Apache License 2.0](LICENSE). Compiled PlotPheno 2.0 desktop installers are distributed under an Academic Non-Commercial Free-Use License.
 
-For any questions, bug reports, or collaborations, please open an issue or
-contact: [Yijing Liang] - [maikanao@163.com]
+---
+
+## 📧 Contact
+
+For questions, bug reports, academic collaborations, or to obtain the free **PlotPheno 2.0** offline Windows installer:
+- **Yijing Liang** — `maikanao@163.com` (Shandong University of Technology)
